@@ -116,6 +116,7 @@
   --color-destructive-soft: var(--destructive-soft);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
+  --color-total: var(--total);
   --color-border: var(--border);
   --color-strong: var(--border-strong);
   --color-input: var(--input);
@@ -162,6 +163,7 @@
   --destructive-soft: #fbe3e8;
   --success: #157a50;
   --success-soft: #dcf5ea;
+  --total: #5b45d1;
   --border: #dedbef;
   --border-strong: #c3bfe0;
   --input: #cfcbe6;
@@ -208,6 +210,7 @@
   --destructive-soft: color-mix(in oklch, var(--destructive) 16%, var(--card));
   --success: #7fe3bd;
   --success-soft: color-mix(in oklch, var(--success) 14%, var(--card));
+  --total: #bcaeff;
   --border: #35326a;
   --border-strong: #4c4890;
   --input: #4c4890;

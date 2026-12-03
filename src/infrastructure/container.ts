@@ -5,9 +5,11 @@ import {
   ImportFileUseCase,
   ListReportsUseCase,
   RemoveReportUseCase,
+  type ReportDocumentWriter,
 } from '@/application'
 import { CsvFileParser } from './CsvFileParser'
 import { InMemoryReportRepository } from './InMemoryReportRepository'
+import { PdfReportWriter } from './PdfReportWriter'
 import {
   buildAbcTemplate,
   buildDreTemplate,
@@ -29,6 +31,7 @@ export const container = {
   analyzeDataset: new AnalyzeDatasetUseCase(),
   analyzeDre: new AnalyzeDreUseCase(),
   analyzeAbc: new AnalyzeAbcUseCase(),
+  documentWriter: new PdfReportWriter() as ReportDocumentWriter,
   templates: {
     dre: buildDreTemplate,
     abc: buildAbcTemplate,

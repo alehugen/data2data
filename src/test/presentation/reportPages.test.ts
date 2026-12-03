@@ -1,6 +1,7 @@
 import { flushPromises, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ReportDocument } from '@/application'
 import { container } from '@/infrastructure/container'
 import PeriodSelect, { type PeriodGroup } from '@/presentation/components/PeriodSelect.vue'
 import InfoTip from '@/presentation/components/InfoTip.vue'
@@ -159,6 +160,49 @@ describe('AbcPage', () => {
     for (const title of ['Da venda ao lucro', 'Lucro por classe', 'Volume × margem', 'Itens de out/26']) {
       expect(page.text()).not.toContain(title)
     }
+  })
+})
+
+describe('exportação da AbcPage em PDF', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  async function mountAbc() {
+    await importAll([latin1File('Curva ABC set.2026.csv', ABC_SEPTEMBER), latin1File('Curva ABC out.2026.csv', ABC_OCTOBER)])
+    return mountWithProviders(AbcPage, { global: { stubs } })
+  }
+
+  it('exporta tudo ou só uma tabela, na ordem escolhida na tela', async () => {
+    const documents: ReportDocument[] = []
+    vi.spyOn(container.documentWriter, 'write').mockImplementation(async (document) => {
+      documents.push(document)
+      return new File(['%PDF-'], document.fileName)
+    })
+    const page = await mountAbc()
+
+    await page.get('[aria-label="Exportar tudo em PDF"]').trigger('click')
+    await flushPromises()
+    await page.get('#movimentacao thead th button').trigger('click')
+    await page.get('[aria-label="Exportar Movimentação em PDF"]').trigger('click')
+    await flushPromises()
+
+    expect(documents.map((document) => document.blocks.length)).toEqual([4, 1])
+    const block = documents[1]!.blocks[0]!
+    const names = block.kind === 'table' ? block.rows.map((row) => ('text' in row[0]! ? row[0].text : '')) : []
+    expect(names).toEqual(page.findAll('#movimentacao tbody tr').map((tr) => tr.findAll('td')[0]!.text()))
+  })
+
+  it('avisa quando não consegue gerar o PDF e libera os botões', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(container.documentWriter, 'write').mockRejectedValue(new Error('falhou'))
+    const page = await mountAbc()
+    const button = page.get('[aria-label="Exportar tudo em PDF"]')
+    await button.trigger('click')
+    await flushPromises()
+    expect(page.get('[role="alert"]').text()).toContain('Não foi possível gerar o PDF')
+    expect(button.attributes('disabled')).toBeUndefined()
+
+    await page.get('[aria-label="Fechar aviso"]').trigger('click')
+    expect(page.find('[role="alert"]').exists()).toBe(false)
   })
 })
 

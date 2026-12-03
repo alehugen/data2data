@@ -1,11 +1,22 @@
 <script setup lang="ts">
-import { PhWarning } from '@phosphor-icons/vue'
+import { PhWarning, PhX } from '@phosphor-icons/vue'
 import { computed, ref } from 'vue'
 import { ABC_ALL_MONTHS, AbcMovement, abcYearKey } from '@/application'
 import { ABC_CLASSES, type AbcClass } from '@/domain/abc'
 import { ratio, relativeChange } from '@/domain/shared'
+import { ABC_BLOCK_TITLES, buildAbcDocument, type AbcBlockId } from '@/presentation/abcDocument'
+import {
+  abcClassification,
+  abcEvolution,
+  abcPeriodLabel,
+  abcRanking,
+  abcShares,
+  isCombined,
+  type AbcRankingBasis,
+} from '@/presentation/abcView'
 import AbcBadge from '@/presentation/components/AbcBadge.vue'
 import ChartCard from '@/presentation/components/ChartCard.vue'
+import ExportPdfButton from '@/presentation/components/ExportPdfButton.vue'
 import InsightList from '@/presentation/components/InsightList.vue'
 import NotFound from '@/presentation/components/NotFound.vue'
 import PageHeader from '@/presentation/components/PageHeader.vue'
@@ -22,10 +33,12 @@ import StatCard from '@/presentation/components/StatCard.vue'
 import StatGrid from '@/presentation/components/StatGrid.vue'
 import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/presentation/components/ui/table'
 import { Badge } from '@/presentation/components/ui/badge'
+import { Button } from '@/presentation/components/ui/button'
 import { Card } from '@/presentation/components/ui/card'
 import TrendChart from '@/presentation/components/TrendChart.vue'
 import { MOVEMENT_LABELS, useAbcAnalysis } from '@/presentation/composables/useAbcAnalysis'
 import { useChartTheme } from '@/presentation/composables/useChartTheme'
+import { useDocumentExport } from '@/presentation/composables/useDocumentExport'
 import { useTableSort } from '@/presentation/composables/useTableSort'
 import {
   formatAbcMonth,
@@ -33,8 +46,8 @@ import {
   formatCurrencyCompact,
   formatNumber,
   formatPercent,
-  formatPeriod,
 } from '@/presentation/format'
+import { trendHasData } from '@/presentation/trendChart'
 
 const { analysis, selectedId, insights, profitInsights } = useAbcAnalysis()
 const theme = useChartTheme()
@@ -43,9 +56,7 @@ const RANKING_OPTIONS = [
   { value: 'quantity', label: 'Quantidade' },
   { value: 'value', label: 'Faturamento' },
 ] as const
-const rankingBy = ref<(typeof RANKING_OPTIONS)[number]['value']>('quantity')
-
-const BASIS_LABELS = { quantity: 'quantidade vendida', value: 'faturamento' } as const
+const rankingBy = ref<AbcRankingBasis>('quantity')
 
 const scope = computed(() => (combined.value ? 'período' : 'mês'))
 
@@ -75,12 +86,8 @@ const current = computed(() => analysis.value?.current)
 const previous = computed(() => analysis.value?.previous)
 const profitability = computed(() => analysis.value?.profitability ?? null)
 const previousLabel = computed(() => (previous.value ? formatAbcMonth(previous.value.report) : undefined))
-const combined = computed(() => (analysis.value?.periods.length ?? 0) > 1)
-const currentLabel = computed(() => {
-  const periods = analysis.value?.periods ?? []
-  if (combined.value) return `${formatPeriod(periods[0]!)} a ${formatPeriod(periods.at(-1)!)}`
-  return current.value ? formatAbcMonth(current.value.report) : ''
-})
+const combined = computed(() => analysis.value !== null && isCombined(analysis.value))
+const currentLabel = computed(() => (analysis.value ? abcPeriodLabel(analysis.value) : ''))
 const monthKey = computed({
   get: () => (combined.value && selectedId.value ? selectedId.value : (current.value?.report.id ?? '')),
   set: (key: string) => (selectedId.value = key),
@@ -102,11 +109,6 @@ const monthGroups = computed(() => {
         : [],
     },
   ]
-})
-const currentIndex = computed(() => {
-  if (combined.value) return undefined
-  const index = analysis.value?.months.findIndex((m) => m.report.id === current.value?.report.id) ?? -1
-  return index === -1 ? undefined : index
 })
 const shareOfRevenue = (value: number) => ratio(value, profitability.value?.totals.revenue ?? 0) ?? 0
 const classLabel = (abcClass: AbcClass | null) => (abcClass ? `Classe ${abcClass}` : 'Sem classe na Curva ABC')
@@ -164,52 +166,21 @@ const profitKpis = computed(() => {
   ]
 })
 
-const classSegments = (pick: (abcClass: AbcClass) => number) =>
-  ABC_CLASSES.map((abcClass) => ({ label: `Classe ${abcClass}`, value: pick(abcClass), color: theme.value.abcClass[abcClass] }))
+const shares = computed(() => (analysis.value ? abcShares(analysis.value, theme.value) : []))
 
-const profitSegments = computed(() => {
-  const data = profitability.value
-  if (!data) return []
-  const segments = classSegments((c) => data.byClass[c].profit)
-  return data.outsideAbc.profit
-    ? [...segments, { label: 'Fora da curva', value: data.outsideAbc.profit, color: theme.value.chrome.textMuted }]
-    : segments
-})
+const rankingItems = computed(() =>
+  (analysis.value ? abcRanking(analysis.value, rankingBy.value) : []).map((item) => ({
+    label: item.description,
+    value: item[rankingBy.value],
+    color: theme.value.abcClass[item.abcClass],
+    detail:
+      rankingBy.value === 'quantity'
+        ? `Classe ${item.abcClass}, ${formatCurrency(item.value)}`
+        : `Classe ${item.abcClass}, ${formatNumber(item.quantity)} un.`,
+  })),
+)
 
-const rankingItems = computed(() => {
-  const pick = (item: { quantity: number; value: number }) => (rankingBy.value === 'quantity' ? item.quantity : item.value)
-  return [...(analysis.value?.ranking ?? [])]
-    .sort((a, b) => pick(b) - pick(a))
-    .map((item) => ({
-      label: item.description,
-      value: pick(item),
-      color: theme.value.abcClass[item.abcClass],
-      detail:
-        rankingBy.value === 'quantity'
-          ? `Classe ${item.abcClass}, ${formatCurrency(item.value)}`
-          : `Classe ${item.abcClass}, ${formatNumber(item.quantity)} un.`,
-    }))
-})
-
-const evolution = computed(() => {
-  const months = analysis.value?.months ?? []
-  const hasProfit = months.some((m) => m.profitReport)
-  return {
-    categories: months.map((m) => formatAbcMonth(m.report)),
-    series: [
-      ...ABC_CLASSES.map((abcClass) => ({
-        name: `Classe ${abcClass}`,
-        type: 'bar' as const,
-        stack: 'class',
-        color: theme.value.abcClass[abcClass],
-        data: months.map((m) => m.byClass[abcClass].value),
-      })),
-      ...(hasProfit
-        ? [{ name: 'Lucro bruto', type: 'line' as const, color: theme.value.chrome.text, data: months.map((m) => m.profitReport?.totals.profit ?? null) }]
-        : []),
-    ],
-  }
-})
+const evolution = computed(() => (analysis.value ? abcEvolution(analysis.value, theme.value) : { categories: [], series: [] }))
 
 const profitRanking = computed(() =>
   (profitability.value?.items ?? []).map((item) => ({
@@ -260,6 +231,22 @@ const movementSort = useTableSort(() => analysis.value?.movements ?? [], {
   value: (m) => m.value,
 })
 
+const { exporting, exportError, exportDocument } = useDocumentExport<AbcBlockId | 'all'>()
+
+function exportPdf(key: AbcBlockId | 'all') {
+  const data = analysis.value
+  if (!data) return
+  const view = { analysis: data, rankingBy: rankingBy.value, profitRows: profitSort.rows, movementRows: movementSort.rows }
+  return exportDocument(key, () => buildAbcDocument(view, key === 'all' ? undefined : key))
+}
+
+const exportButton = (id: AbcBlockId) => ({
+  label: `Exportar ${ABC_BLOCK_TITLES[id]} em PDF`,
+  loading: exporting.value === id,
+  disabled: exporting.value !== null,
+  onClick: () => exportPdf(id),
+})
+
 const movementTone: Record<AbcMovement, string> = {
   new: 'bg-accent text-accent-foreground',
   up: 'bg-success-soft text-success',
@@ -278,16 +265,18 @@ const movementTone: Record<AbcMovement, string> = {
   />
 
   <div v-else-if="current" class="space-y-6">
-    <PageHeader
-      title="Curva ABC"
-      :subtitle="
-        combined && current.report.basis
-          ? `Classificação recalculada por ${BASIS_LABELS[current.report.basis]} sobre ${currentLabel}: classe A até 80% do total, B até 95%`
-          : current.report.basis
-            ? `Classificação por ${BASIS_LABELS[current.report.basis]}, como no relatório de origem`
-            : 'Classificação conforme o relatório de origem'
-      "
-    />
+    <PageHeader title="Curva ABC" :subtitle="abcClassification(analysis)">
+      <template #actions>
+        <ExportPdfButton
+          label="Exportar tudo em PDF"
+          text="Exportar tudo em PDF"
+          size="lg"
+          :loading="exporting === 'all'"
+          :disabled="exporting !== null"
+          @click="exportPdf('all')"
+        />
+      </template>
+    </PageHeader>
 
     <ReportLayout :sections="navSections">
       <template #controls>
@@ -321,15 +310,14 @@ const movementTone: Record<AbcMovement, string> = {
           :info="INFO.distribution"
           class="lg:col-span-2"
         >
+          <template #actions><ExportPdfButton v-bind="exportButton('distribution')" /></template>
           <div class="space-y-5">
-            <ShareBar title="Itens" :segments="classSegments((c) => current!.byClass[c].items)" :format-value="(v) => `${formatNumber(v)} itens`" />
-            <ShareBar title="Quantidade" :segments="classSegments((c) => current!.byClass[c].quantity)" :format-value="(v) => `${formatNumber(v)} un.`" />
-            <ShareBar title="Faturamento" :segments="classSegments((c) => current!.byClass[c].value)" :format-value="formatCurrency" />
             <ShareBar
-              v-if="profitability"
-              title="Lucro"
-              :segments="profitSegments"
-              :format-value="formatCurrency"
+              v-for="share in shares"
+              :key="share.title"
+              :title="share.title"
+              :segments="share.segments"
+              :format-value="share.formatValue"
             />
           </div>
         </ChartCard>
@@ -340,6 +328,7 @@ const movementTone: Record<AbcMovement, string> = {
           :info="INFO.ranking"
           class="lg:col-span-3"
         >
+          <template #actions><ExportPdfButton v-bind="exportButton('ranking')" /></template>
           <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
             <ul class="flex gap-4 text-xs text-muted-foreground" aria-label="Legenda">
               <li v-for="abcClass in ABC_CLASSES" :key="abcClass" class="flex items-center gap-1.5">
@@ -363,7 +352,8 @@ const movementTone: Record<AbcMovement, string> = {
           subtitle="Faturamento por classe em cada mês importado"
           :info="INFO.evolution"
         >
-          <TrendChart :categories="evolution.categories" :series="evolution.series" :highlight-index="currentIndex" />
+          <template v-if="trendHasData(evolution.series)" #actions><ExportPdfButton v-bind="exportButton('evolution')" /></template>
+          <TrendChart v-bind="evolution" />
         </ChartCard>
       </PageSection>
 
@@ -392,6 +382,7 @@ const movementTone: Record<AbcMovement, string> = {
 
         <PageSection id="lucro-por-item">
           <ChartCard title="Lucro por item" subtitle="Do mais ao menos lucrativo" :info="INFO.profitRanking">
+            <template v-if="profitRanking.length" #actions><ExportPdfButton v-bind="exportButton('profitRanking')" /></template>
             <RankingBarChart
               :items="profitRanking"
               value-label="Lucro bruto"
@@ -402,7 +393,9 @@ const movementTone: Record<AbcMovement, string> = {
         </PageSection>
 
         <PageSection id="tabela-lucro" class="space-y-3">
-          <SectionHeading :title="`Lucratividade por item: ${currentLabel}`" :info="INFO.profitTable" />
+          <SectionHeading :title="`Lucratividade por item: ${currentLabel}`" :info="INFO.profitTable">
+            <template v-if="profitSort.rows.length" #actions><ExportPdfButton v-bind="exportButton('profitTable')" /></template>
+          </SectionHeading>
           <Card class="gap-0 py-0">
             <Table>
               <TableHeader class="bg-muted/60">
@@ -455,7 +448,9 @@ const movementTone: Record<AbcMovement, string> = {
       </Card>
 
       <PageSection v-if="previous && analysis.movements.length" id="movimentacao" class="space-y-3">
-        <SectionHeading :title="`Movimentação: ${previousLabel} → ${currentLabel}`" :info="INFO.movement" />
+        <SectionHeading :title="`Movimentação: ${previousLabel} → ${currentLabel}`" :info="INFO.movement">
+          <template #actions><ExportPdfButton v-bind="exportButton('movement')" /></template>
+        </SectionHeading>
         <Card class="gap-0 py-0">
           <Table>
             <TableHeader class="bg-muted/60">
@@ -499,5 +494,16 @@ const movementTone: Record<AbcMovement, string> = {
       </PageSection>
 
     </ReportLayout>
+
+    <div
+      v-if="exportError"
+      role="alert"
+      class="fixed inset-x-4 bottom-4 z-(--layer-header) mx-auto flex max-w-md items-center justify-between gap-3 rounded-lg bg-destructive-soft px-4 py-3 text-sm text-destructive shadow-floating"
+    >
+      {{ exportError }}
+      <Button variant="ghost" size="icon-sm" aria-label="Fechar aviso" @click="exportError = null">
+        <PhX weight="bold" aria-hidden="true" />
+      </Button>
+    </div>
   </div>
 </template>

@@ -10,8 +10,9 @@ defineProps<{ title: string; subtitle?: string; info?: string }>()
     <CardHeader>
       <CardTitle class="text-base">{{ title }}</CardTitle>
       <CardDescription v-if="subtitle">{{ subtitle }}</CardDescription>
-      <CardAction v-if="info" class="-mt-1 -mr-2">
-        <InfoTip :text="info" />
+      <CardAction v-if="info || $slots.actions" class="-mt-1 -mr-2 flex items-center gap-1">
+        <slot name="actions" />
+        <InfoTip v-if="info" :text="info" />
       </CardAction>
     </CardHeader>
     <CardContent>

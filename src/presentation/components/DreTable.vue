@@ -17,7 +17,7 @@ const props = defineProps<{ report: DreReport; highlight: number[] }>()
 const { open, breakdown, canInspect, inspect } = useCellBreakdown(() => props.report)
 
 const TABLE_INFO =
-  'Valores como na planilha: receitas positivas, custos e despesas negativos. AV % = cada linha ÷ receita bruta do mesmo mês. Clique em um grupo para ver as contas que o compõem; a coluna destacada é o período selecionado. Em Meses, escolha quais meses aparecem, para focar em um período ao apresentar. Quando a planilha traz a aba de fluxo de caixa, clique em um valor para ver os lançamentos que o compõem.'
+  'Valores como na planilha: receitas positivas, custos e despesas negativos. Os totais de cada grupo e os resultados aparecem em destaque. AV % = cada linha ÷ receita bruta do mesmo mês. Clique em um grupo para ver as contas que o compõem; a coluna destacada é o período selecionado. Em Meses, escolha quais meses aparecem, para focar em um período ao apresentar. Quando a planilha traz a aba de fluxo de caixa, clique em um valor para ver os lançamentos que o compõem.'
 
 const MODES = [
   { value: 'value', label: 'Valores (R$)' },
@@ -61,6 +61,10 @@ function format(line: DreLine, index: number, as: Mode) {
   const base = revenue.value?.values[index] ?? 0
   return base && value ? formatPercent(value / base) : '–'
 }
+
+const isTotal = (line: DreLine) => !line.parentId && line.kind !== DreLineKind.Balance
+const valueColor = (line: DreLine, index: number) =>
+  isTotal(line) ? 'text-total' : (line.values[index] ?? 0) < 0 ? 'text-destructive' : undefined
 
 const cell = (line: DreLine, index: number) => format(line, index, mode.value)
 const CELL_TEXT = 'inline-grid justify-items-end after:invisible after:content-[attr(data-alt)] after:[grid-area:1/1]'
@@ -149,7 +153,7 @@ watch(() => props.highlight, scrollToHighlight, { flush: 'post' })
               v-for="i in shown"
               :key="i"
               class="px-3 py-1.5 text-right figure whitespace-nowrap"
-              :class="[highlight.includes(i) && 'bg-accent/40', (line.values[i] ?? 0) < 0 && 'text-destructive']"
+              :class="[highlight.includes(i) && 'bg-accent/40', valueColor(line, i)]"
             >
               <button
                 v-if="(line.values[i] ?? 0) !== 0 && canInspect(line)"

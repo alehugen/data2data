@@ -502,6 +502,16 @@ describe('DreTable', () => {
     expect(headers()).toEqual(['jan/26', 'fev/26', 'mar/26'])
   })
 
+  it('pinta os totais e resultados com a cor de destaque, e os negativos das contas de vermelho', async () => {
+    const wrapper = mountTable()
+    await wrapper.findAll('tbody button').find((b) => b.text() === 'Despesas com pessoal')!.trigger('click')
+    const row = (label: string) => wrapper.findAll('tbody tr').find((tr) => tr.get('th').text() === label)!
+    const colors = (label: string) => row(label).findAll('td').map((td) => (td.classes('text-total') ? 'total' : td.classes('text-destructive') ? 'negativo' : 'normal'))
+    expect(colors('Receita operacional bruta')).toEqual(['total', 'total', 'total'])
+    expect(colors('Despesas operacionais')).toEqual(['total', 'total', 'total'])
+    expect(colors('Salários')).toEqual(['negativo', 'negativo', 'negativo'])
+  })
+
   it('destaca a coluna do período selecionado', () => {
     expect(mountTable().get('[data-highlight]').text()).toBe('mar/26')
   })

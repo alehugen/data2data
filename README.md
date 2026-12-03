@@ -38,6 +38,7 @@ Para conhecer o app sem arquivos próprios, use **"Ver com dados de exemplo"** n
 - Ranking de itens colorido por classe, ordenável por quantidade ou faturamento.
 - **Entre meses:** evolução do faturamento por classe e movimentação de cada item (novo, subiu, caiu, manteve, saiu).
 - **Meses combinados:** "Todos os meses" ou o acumulado de um ano somam cada produto no período e recalculam a classificação (classe A até 80% do total, B até 95%) pelo mesmo critério do relatório de origem. O lucro por produto é combinado quando todos os meses têm relatório de lucro.
+- **Exportação em PDF:** "Exportar tudo em PDF" reúne todas as tabelas e gráficos da página em um arquivo; o botão **PDF** de cada um exporta só aquele. O arquivo segue o período, o critério do ranking e a ordenação escolhidos na tela, sempre em tema claro, e é gerado no navegador.
 
 ### Lucro por produto mensal (`.csv`)
 
@@ -134,6 +135,7 @@ Acesse o endereço exibido no terminal (por padrão, `http://localhost:5173`).
 | Estado e rotas | Pinia, Vue Router |
 | Leitura de arquivos | [Papa Parse](https://www.papaparse.com/) (CSV), [SheetJS](https://sheetjs.com/) (XLSX/XLS) |
 | Gráficos | [ECharts](https://echarts.apache.org/) + vue-echarts |
+| Exportação em PDF | [pdfmake](https://pdfmake.github.io/docs/), carregado só ao exportar |
 | Ícones | [Phosphor Icons](https://phosphoricons.com/) |
 | Fontes | Space Grotesk e Courier Prime (cupom), servidas localmente |
 | Testes | [Vitest](https://vitest.dev/), Vue Test Utils, happy-dom |
@@ -166,7 +168,7 @@ src/
 │   ├── dataset/            # Dataset genérico
 │   └── analysis/           # Estatísticas de colunas e pontos de análise
 ├── application/            # Casos de uso: importar, consultar e analisar; cruzamento ABC × lucro
-├── infrastructure/         # Parsers CSV/XLSX, repositório em memória, gerador de modelos
+├── infrastructure/         # Parsers CSV/XLSX, repositório em memória, gerador de modelos e de PDF
 │   └── container.ts        # Composition root (injeção de dependências)
 ├── presentation/           # Vue
 │   ├── components/         # Gráficos, cards e tabelas da aplicação

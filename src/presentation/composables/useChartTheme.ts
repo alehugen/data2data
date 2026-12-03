@@ -25,32 +25,34 @@ const CHROME = {
   },
 }
 
+export function chartTheme(mode: 'light' | 'dark') {
+  const chrome = CHROME[mode]
+  const series = SERIES[mode]
+  const tooltip = {
+    backgroundColor: chrome.surface,
+    borderColor: chrome.tooltipBorder,
+    borderWidth: 1,
+    padding: [8, 12],
+    textStyle: { color: chrome.text, fontSize: 13 },
+    extraCssText: 'border-radius: 8px; box-shadow: 0 12px 28px -14px rgb(0 0 0 / 0.35);',
+  }
+
+  return {
+    series,
+    chrome,
+    abcClass: { A: series[0]!, B: series[1]!, C: series[2]! },
+    fontFamily: "'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif",
+    axisTooltip: {
+      ...tooltip,
+      trigger: 'axis' as const,
+      axisPointer: { type: 'shadow' as const, shadowStyle: { color: `${chrome.grid}99` } },
+    },
+  }
+}
+
+export type ChartTheme = ReturnType<typeof chartTheme>
+
 export function useChartTheme() {
   const { isDark } = useTheme()
-
-  return computed(() => {
-    const mode = isDark.value ? 'dark' : 'light'
-    const chrome = CHROME[mode]
-    const series = SERIES[mode]
-    const tooltip = {
-      backgroundColor: chrome.surface,
-      borderColor: chrome.tooltipBorder,
-      borderWidth: 1,
-      padding: [8, 12],
-      textStyle: { color: chrome.text, fontSize: 13 },
-      extraCssText: 'border-radius: 8px; box-shadow: 0 12px 28px -14px rgb(0 0 0 / 0.35);',
-    }
-
-    return {
-      series,
-      chrome,
-      abcClass: { A: series[0]!, B: series[1]!, C: series[2]! },
-      fontFamily: "'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif",
-      axisTooltip: {
-        ...tooltip,
-        trigger: 'axis' as const,
-        axisPointer: { type: 'shadow' as const, shadowStyle: { color: `${chrome.grid}99` } },
-      },
-    }
-  })
+  return computed(() => chartTheme(isDark.value ? 'dark' : 'light'))
 }

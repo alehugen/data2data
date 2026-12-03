@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import type { Report } from '@/domain/report'
 import { container } from '@/infrastructure/container'
+import { saveFile } from '@/presentation/saveFile'
 import { useFileImport } from './useFileImport'
 
 export type TemplateKind = 'dre' | 'abc' | 'profit'
@@ -46,17 +47,6 @@ const TEMPLATES: TemplateInfo[] = [
     columns: ['ProCodigo', 'ProDescricao', 'Qtde', 'PedValorTotal', 'PedICustoGerencial', 'Imposto', 'Materiais', 'Lucro'],
   },
 ]
-
-function saveFile(file: File) {
-  const url = URL.createObjectURL(file)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = file.name
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
 
 export function useTemplates() {
   const { importFiles, isImporting } = useFileImport()
