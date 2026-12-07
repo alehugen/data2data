@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhFolderOpen, PhHouse } from '@phosphor-icons/vue'
+import { PhCalculator, PhFolderOpen, PhHouse } from '@phosphor-icons/vue'
 import AppFooter from '@/presentation/components/AppFooter.vue'
 import ThemeToggle from '@/presentation/components/ThemeToggle.vue'
 import { Button } from '@/presentation/components/ui/button'
@@ -12,6 +12,7 @@ const scrolled = useScrolled()
 const NAV_LINKS = [
   { name: 'home', label: 'Início', icon: PhHouse },
   { name: 'import', label: 'Meus relatórios', icon: PhFolderOpen },
+  { name: 'calculator', label: 'Calculadora', icon: PhCalculator },
 ]
 </script>
 

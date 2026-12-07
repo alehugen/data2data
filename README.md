@@ -40,6 +40,17 @@ Para conhecer o app sem arquivos próprios, use **"Ver com dados de exemplo"** n
 - **Meses combinados:** "Todos os meses" ou o acumulado de um ano somam cada produto no período e recalculam a classificação (classe A até 80% do total, B até 95%) pelo mesmo critério do relatório de origem. O lucro por produto é combinado quando todos os meses têm relatório de lucro.
 - **Exportação em PDF:** "Exportar tudo em PDF" reúne todas as tabelas e gráficos da página em um arquivo; o botão **PDF** de cada um exporta só aquele. O arquivo segue o período, o critério do ranking e a ordenação escolhidos na tela, sempre em tema claro, e é gerado no navegador.
 
+### Calculadora do cartão
+
+Para a lojista ver quanto perde ao cobrar o preço à vista em uma venda parcelada e quanto precisa cobrar no cartão para receber o mesmo valor. Não depende de relatórios importados.
+
+- **Entradas:** valor à vista, parcelas (1x a 18x), taxa da maquininha (%) e antecipação ao mês (%, opcional). As taxas ficam salvas no navegador.
+- **Quanto perde sem repassar:** a maquininha desconta a taxa e a antecipação do preço à vista dividido nas parcelas.
+- **Quanto cobrar:** valor à vista ÷ (1 − parte que fica com a maquininha), arredondado para cima no centavo.
+- **A mesma venda de três jeitos:** cupons lado a lado com o que a lojista recebe sem repassar, somando as taxas ao preço (o erro comum, que ainda deixa prejuízo) e repassando do jeito certo.
+- **De 1x a 18x:** tabela com o valor a cobrar, a parcela, o acréscimo e a perda sem repassar em cada parcelamento.
+- **Antecipação:** antecipação ao mês × prazo médio das parcelas, (parcelas + 1) ÷ 2 meses, descontada do que sobra depois da taxa da maquininha.
+
 ### Lucro por produto mensal (`.csv`)
 
 Cruzado com a Curva ABC do mesmo mês, pelo código do produto, para verificar se o volume vendido se converte em lucro:
@@ -166,6 +177,7 @@ src/
 │   ├── abc/                # AbcReport: Curva ABC de um mês
 │   ├── profit/             # ProfitReport: lucro por produto de um mês
 │   ├── dataset/            # Dataset genérico
+│   ├── card/               # Repasse das taxas da maquininha no parcelado
 │   └── analysis/           # Estatísticas de colunas e pontos de análise
 ├── application/            # Casos de uso: importar, consultar e analisar; cruzamento ABC × lucro
 ├── infrastructure/         # Parsers CSV/XLSX, repositório em memória, gerador de modelos e de PDF
@@ -174,7 +186,7 @@ src/
 │   ├── components/         # Gráficos, cards e tabelas da aplicação
 │   │   └── ui/             # Componentes do shadcn-vue
 │   ├── composables/        # useReports e useFileImport (stores Pinia), useDreAnalysis, useAbcAnalysis...
-│   ├── pages/              # Início, importação, DRE, Curva ABC, tabela genérica, não encontrada
+│   ├── pages/              # Início, importação, DRE, Curva ABC, calculadora do cartão, tabela genérica, não encontrada
 │   ├── router.ts
 │   ├── format.ts           # Formatadores pt-BR
 │   └── main.css            # Tailwind, tokens de tema e animações

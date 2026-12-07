@@ -15,6 +15,8 @@ const currencyCompactFormatter = new Intl.NumberFormat(LOCALE, {
 })
 const currencyWholeFormatter = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
 const percentFormatter = new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 1 })
+const rateFormatter = new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 2 })
+const decimalFormatter = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const pointsFormatter = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const monthLongFormatter = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' })
 
@@ -26,6 +28,8 @@ export const formatCurrencyWhole = (value: number) => currencyWholeFormatter.for
 export const formatSignedCurrency = (value: number) => (value > 0 ? '+' : '') + currencyWholeFormatter.format(value)
 export const formatCurrencyCompact = (value: number) => currencyCompactFormatter.format(value)
 export const formatPercent = (value: number) => percentFormatter.format(value)
+export const formatRate = (value: number) => rateFormatter.format(value)
+export const formatDecimal = (value: number) => decimalFormatter.format(value)
 export const formatSignedPercent = (value: number) => `${value > 0 ? '+' : ''}${percentFormatter.format(value)}`
 export const formatSignedPoints = (value: number) =>
   `${value > 0 ? '+' : ''}${pointsFormatter.format(value * 100)} p.p.`

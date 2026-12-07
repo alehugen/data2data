@@ -29,6 +29,7 @@ describe('rotas', () => {
     ['/', 'home'],
     ['/importar', 'import'],
     ['/curva-abc', 'abc'],
+    ['/calculadora', 'calculator'],
     ['/dre/123', 'dre'],
     ['/qualquer/coisa', 'not-found'],
   ])('%s → %s', (path, name) => {

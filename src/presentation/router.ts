@@ -30,6 +30,11 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/presentation/pages/AbcPage.vue'),
   },
   {
+    path: '/calculadora',
+    name: 'calculator',
+    component: () => import('@/presentation/pages/CardCalculatorPage.vue'),
+  },
+  {
     path: '/datasets/:id',
     name: 'dataset',
     component: () => import('@/presentation/pages/DatasetPage.vue'),
