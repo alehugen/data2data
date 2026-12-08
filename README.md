@@ -137,6 +137,10 @@ Acesse o endereço exibido no terminal (por padrão, `http://localhost:5173`).
 | `npm run test:watch` | Roda os testes em modo observação |
 | `npm run coverage` | Roda os testes com relatório de cobertura e falha se a cobertura mínima não for atingida |
 
+### Publicação na Vercel
+
+O app usa rotas do navegador (`/calculadora`, `/curva-abc`...). O `vercel.json` manda qualquer endereço que não seja um arquivo para o `index.html`, e o Vue Router escolhe a página. Sem isso, abrir uma rota direto ou recarregar a página dá 404 na Vercel.
+
 ## Stack
 
 | Área | Tecnologia |
