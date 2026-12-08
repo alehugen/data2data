@@ -15,7 +15,7 @@ const currencyCompactFormatter = new Intl.NumberFormat(LOCALE, {
 })
 const currencyWholeFormatter = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
 const percentFormatter = new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 1 })
-const rateFormatter = new Intl.NumberFormat(LOCALE, { style: 'percent', maximumFractionDigits: 2 })
+const rateFormatter = new Intl.NumberFormat(LOCALE, { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const decimalFormatter = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const pointsFormatter = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const monthLongFormatter = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' })

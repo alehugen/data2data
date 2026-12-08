@@ -7,8 +7,7 @@ const props = defineProps<{
   rule: string
   sale: CardSale
   installments: number
-  mdr: number
-  anticipation: number
+  rate: number
 }>()
 
 const LOSS_TOLERANCE = 0.005
@@ -28,16 +27,11 @@ const losing = () => props.sale.loss >= LOSS_TOLERANCE
         <span class="min-w-3 flex-1 border-b-2 border-dotted border-paper-rule/70" aria-hidden="true" />
         <dd class="font-bold">{{ formatCurrency(sale.charge) }}</dd>
       </div>
-      <p class="text-right text-xs">{{ installments }}x de {{ formatCurrency(sale.installment) }}</p>
+      <p v-if="installments > 1" class="text-right text-xs">{{ installments }}x de {{ formatCurrency(sale.installment) }}</p>
       <div class="flex items-baseline gap-1.5">
-        <dt class="whitespace-nowrap">Taxa {{ formatRate(mdr) }}</dt>
+        <dt class="whitespace-nowrap">Taxa {{ formatRate(rate) }}</dt>
         <span class="min-w-3 flex-1 border-b-2 border-dotted border-paper-rule/70" aria-hidden="true" />
-        <dd class="text-paper-loss">−{{ formatCurrency(sale.mdrFee) }}</dd>
-      </div>
-      <div v-if="anticipation" class="flex items-baseline gap-1.5">
-        <dt class="whitespace-nowrap"><abbr title="Antecipação" class="no-underline">Antecip.</abbr> {{ formatRate(anticipation) }}</dt>
-        <span class="min-w-3 flex-1 border-b-2 border-dotted border-paper-rule/70" aria-hidden="true" />
-        <dd class="text-paper-loss">−{{ formatCurrency(sale.anticipationFee) }}</dd>
+        <dd class="text-paper-loss">−{{ formatCurrency(sale.fee) }}</dd>
       </div>
     </dl>
 

@@ -10,6 +10,7 @@ import {
 import { CsvFileParser } from './CsvFileParser'
 import { InMemoryReportRepository } from './InMemoryReportRepository'
 import { PdfReportWriter } from './PdfReportWriter'
+import { STONE_CARD_RATES } from './stoneCardRates'
 import {
   buildAbcTemplate,
   buildDreTemplate,
@@ -32,6 +33,7 @@ export const container = {
   analyzeDre: new AnalyzeDreUseCase(),
   analyzeAbc: new AnalyzeAbcUseCase(),
   documentWriter: new PdfReportWriter() as ReportDocumentWriter,
+  cardRateTables: STONE_CARD_RATES,
   templates: {
     dre: buildDreTemplate,
     abc: buildAbcTemplate,

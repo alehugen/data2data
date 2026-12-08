@@ -1,21 +1,22 @@
 import { DomainError } from '@/domain/shared'
 
-export const MAX_INSTALLMENTS = 18
+export const MAX_INSTALLMENTS = 21
 
-/** Taxas da maquininha, em frações (0,035 = 3,5%). */
-export interface CardRates {
-  /** Taxa do crédito parcelado (MDR), descontada do valor cobrado. */
-  readonly mdr: number
-  /** Antecipação ao mês, descontada do que sobra da taxa pelo prazo médio das parcelas. */
-  readonly anticipation: number
+/** Taxas de uma forma de recebimento, em frações (0,0354 = 3,54%). */
+export interface CardRateTable {
+  readonly id: string
+  readonly label: string
+  readonly settlement: string
+  readonly debit: number
+  /** Crédito à vista na posição 0, 2x na posição 1, e assim por diante. */
+  readonly credit: readonly number[]
 }
 
 export interface CardSale {
   /** Valor cobrado do cliente no cartão. */
   readonly charge: number
   readonly installment: number
-  readonly mdrFee: number
-  readonly anticipationFee: number
+  readonly fee: number
   readonly received: number
   /** Quanto falta para receber o valor à vista (zero quando recebe tudo). */
   readonly loss: number
@@ -26,71 +27,45 @@ export interface CardSale {
 export interface CardPricing {
   readonly cashPrice: number
   readonly installments: number
-  readonly rates: CardRates
-  /** Antecipação total do parcelamento: antecipação ao mês × prazo médio das parcelas. */
-  readonly anticipationRate: number
-  /** Parte do valor cobrado que fica com a maquininha. */
-  readonly keptRate: number
-  /** Cobra o valor à vista dividido nas parcelas. */
+  readonly rate: number
+  /** Cobra o valor à vista no cartão. */
   readonly withoutPassing: CardSale
-  /** Soma as taxas ao valor à vista, o erro mais comum ao repassar. */
-  readonly addingRates: CardSale
-  /** Divide o valor à vista pelo que sobra depois das taxas. */
+  /** Soma a taxa ao valor à vista, o erro mais comum ao repassar. */
+  readonly addingRate: CardSale
+  /** Divide o valor à vista pelo que sobra depois da taxa. */
   readonly passingOn: CardSale
 }
 
 const ceilCents = (value: number) => Math.ceil(Math.round(value * 1e6) / 1e4) / 100
 const roundCents = (value: number) => Math.round(value * 100) / 100
-const isRate = (value: number) => Number.isFinite(value) && value >= 0
 
-export function compareCardPricing(cashPrice: number, rates: CardRates, installments: number): CardPricing {
+export function compareCardPricing(cashPrice: number, rate: number, installments: number): CardPricing {
   if (!Number.isFinite(cashPrice) || cashPrice <= 0) throw new DomainError('Informe um valor à vista maior que zero.')
-  if (!isRate(rates.mdr)) throw new DomainError('Informe uma taxa da maquininha de zero ou mais.')
-  if (!isRate(rates.anticipation)) throw new DomainError('Informe uma antecipação de zero ou mais.')
+  if (!Number.isFinite(rate) || rate < 0) throw new DomainError('Informe uma taxa de zero ou mais.')
+  if (rate >= 1) throw new DomainError('Com essa taxa, a maquininha fica com todo o valor da venda.')
   if (!Number.isInteger(installments) || installments < 1 || installments > MAX_INSTALLMENTS) {
     throw new DomainError(`Escolha de 1 a ${MAX_INSTALLMENTS} parcelas.`)
   }
 
-  const anticipationRate = rates.anticipation * ((installments + 1) / 2)
-  if (rates.mdr >= 1 || anticipationRate >= 1) {
-    throw new DomainError(`Com essas taxas, a maquininha fica com todo o valor da venda em ${installments}x.`)
-  }
-
   const sale = (charge: number): CardSale => {
-    const mdrFee = charge * rates.mdr
-    const anticipationFee = (charge - mdrFee) * anticipationRate
-    const received = charge - mdrFee - anticipationFee
+    const fee = charge * rate
+    const received = charge - fee
     return {
       charge,
       installment: charge / installments,
-      mdrFee,
-      anticipationFee,
+      fee,
       received,
       loss: Math.max(cashPrice - received, 0),
       markup: charge / cashPrice - 1,
     }
   }
-  const kept = 1 - (1 - rates.mdr) * (1 - anticipationRate)
 
   return {
     cashPrice,
     installments,
-    rates,
-    anticipationRate,
-    keptRate: kept,
+    rate,
     withoutPassing: sale(cashPrice),
-    addingRates: sale(roundCents(cashPrice * (1 + rates.mdr + anticipationRate))),
-    passingOn: sale(ceilCents(cashPrice / (1 - kept))),
+    addingRate: sale(roundCents(cashPrice * (1 + rate))),
+    passingOn: sale(ceilCents(cashPrice / (1 - rate))),
   }
-}
-
-/** Compara todos os parcelamentos possíveis, parando quando as taxas consomem a venda. */
-export function compareAllInstallments(cashPrice: number, rates: CardRates): CardPricing[] {
-  const all: CardPricing[] = []
-  for (let installments = 1; installments <= MAX_INSTALLMENTS; installments++) {
-    const anticipationRate = rates.anticipation * ((installments + 1) / 2)
-    if (anticipationRate >= 1) break
-    all.push(compareCardPricing(cashPrice, rates, installments))
-  }
-  return all
 }

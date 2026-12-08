@@ -42,14 +42,15 @@ Para conhecer o app sem arquivos próprios, use **"Ver com dados de exemplo"** n
 
 ### Calculadora do cartão
 
-Para a lojista ver quanto perde ao cobrar o preço à vista em uma venda parcelada e quanto precisa cobrar no cartão para receber o mesmo valor. Não depende de relatórios importados.
+Para a lojista ver quanto perde ao cobrar o preço à vista no cartão e quanto precisa cobrar para receber o mesmo valor. Não depende de relatórios importados.
 
-- **Entradas:** valor à vista, parcelas (1x a 18x), taxa da maquininha (%) e antecipação ao mês (%, opcional). As taxas ficam salvas no navegador.
-- **Quanto perde sem repassar:** a maquininha desconta a taxa e a antecipação do preço à vista dividido nas parcelas.
-- **Quanto cobrar:** valor à vista ÷ (1 − parte que fica com a maquininha), arredondado para cima no centavo.
-- **A mesma venda de três jeitos:** cupons lado a lado com o que a lojista recebe sem repassar, somando as taxas ao preço (o erro comum, que ainda deixa prejuízo) e repassando do jeito certo.
-- **De 1x a 18x:** tabela com o valor a cobrar, a parcela, o acréscimo e a perda sem repassar em cada parcelamento.
-- **Antecipação:** antecipação ao mês × prazo médio das parcelas, (parcelas + 1) ÷ 2 meses, descontada do que sobra depois da taxa da maquininha.
+- **Entradas:** valor à vista e forma de pagamento (débito, crédito à vista ou de 2x a 21x).
+- **Taxas:** por padrão, as da Stone (bandeira Mastercard), escolhendo entre **Maquininha** e **Link de pagamento**. As tabelas ficam em `src/infrastructure/stoneCardRates.ts`; atualize ali quando o contrato mudar. A opção **Usar taxa livre** permite digitar outra taxa. A escolha fica salva no navegador.
+- **Quanto perde sem repassar:** a taxa descontada do preço à vista.
+- **Quanto cobrar:** valor à vista ÷ (1 − taxa), arredondado para cima no centavo.
+- **Visão detalhada** (painel que abre ao clicar), com:
+  - **A mesma venda de três jeitos:** cupons lado a lado com o que a lojista recebe sem repassar, somando a taxa ao preço (o erro comum, que ainda deixa prejuízo) e repassando do jeito certo.
+  - **Todas as opções:** tabela com a taxa, o valor a cobrar, a parcela, o acréscimo e a perda sem repassar em cada forma de pagamento da tabela escolhida.
 
 ### Lucro por produto mensal (`.csv`)
 
