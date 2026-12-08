@@ -23,6 +23,7 @@ const {
   table,
   option,
   options,
+  tableRate,
   fieldErrors,
   pricing,
   error,
@@ -108,7 +109,7 @@ const receipts = computed(() => {
             <SegmentedControl v-model="tableId" :options="tableOptions" label="Taxas de" size="sm" class="w-full *:flex-1" />
             <p class="text-xs text-muted-foreground">
               {{ table.settlement }}
-              <strong class="font-medium text-foreground">{{ formatRate(pricing?.rate ?? 0) }}</strong> em {{ option.label.toLowerCase() }}.
+              <strong class="font-medium text-foreground">{{ formatRate(tableRate) }}</strong> em {{ option.label.toLowerCase() }}.
             </p>
           </template>
 

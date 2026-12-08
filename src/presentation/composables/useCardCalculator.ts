@@ -127,6 +127,7 @@ export function useCardCalculator(tables: readonly CardRateTable[] = container.c
     table,
     option,
     options,
+    tableRate: computed(() => rateOf(table.value, option.value)),
     fieldErrors,
     pricing: computed(() => result.value.pricing),
     error: computed(() => result.value.error),

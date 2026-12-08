@@ -36,10 +36,13 @@ export interface CardPricing {
   readonly passingOn: CardSale
 }
 
-const ceilCents = (value: number) => Math.ceil(Math.round(value * 1e6) / 1e4) / 100
-const roundCents = (value: number) => Math.round(value * 100) / 100
+// Arredonda primeiro para milionésimos para que 299,715 não vire 299,7149999… no ponto flutuante.
+const toCentFraction = (value: number) => Math.round(value * 1e6) / 1e4
+const ceilCents = (value: number) => Math.ceil(toCentFraction(value)) / 100
+const roundCents = (value: number) => Math.round(toCentFraction(value)) / 100
 
-export function compareCardPricing(cashPrice: number, rate: number, installments: number): CardPricing {
+export function compareCardPricing(price: number, rate: number, installments: number): CardPricing {
+  const cashPrice = roundCents(price)
   if (!Number.isFinite(cashPrice) || cashPrice <= 0) throw new DomainError('Informe um valor à vista maior que zero.')
   if (!Number.isFinite(rate) || rate < 0) throw new DomainError('Informe uma taxa de zero ou mais.')
   if (rate >= 1) throw new DomainError('Com essa taxa, a maquininha fica com todo o valor da venda.')

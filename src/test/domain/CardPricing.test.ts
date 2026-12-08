@@ -29,6 +29,18 @@ describe('compareCardPricing', () => {
     expect(addingRate.loss).toBeCloseTo(17.161, 3)
   })
 
+  it('arredonda meio centavo para cima mesmo quando o ponto flutuante fica logo abaixo', () => {
+    // 265 × 1,131 = 299,715, que em ponto flutuante vira 299,71499999…
+    expect(compareCardPricing(265, 0.131, 12).addingRate.charge).toBe(299.72)
+  })
+
+  it('trabalha com o valor à vista em centavos', () => {
+    const sale = compareCardPricing(10.555, 0.1, 1)
+    expect(sale.cashPrice).toBe(10.56)
+    expect(sale.withoutPassing.charge).toBe(10.56)
+    expect(() => compareCardPricing(0.004, 0.1, 1)).toThrow('valor à vista')
+  })
+
   it('sem taxa, cobrar no cartão é igual ao à vista', () => {
     const sale = compareCardPricing(99.9, 0, 3)
     expect(sale.passingOn.charge).toBe(99.9)

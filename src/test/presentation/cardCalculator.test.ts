@@ -98,6 +98,7 @@ describe('CardCalculatorPage', () => {
   it('aponta valores inválidos e taxas que levam toda a venda', async () => {
     const empty = await mountCalculator('')
     expect(squash(empty.text())).toContain(squash('Digite o valor à vista'))
+    expect(squash(empty.text())).toContain(squash('13,10% em crédito 12x'))
     expect(empty.findComponent(CardReceipt).exists()).toBe(false)
 
     const invalid = await mountCalculator('abc')
